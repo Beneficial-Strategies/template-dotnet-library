@@ -125,6 +125,25 @@ class Render(unittest.TestCase):
         self.assertEqual("<Version>1.1.0-alpha</Version>", r.set_version("<Version>1.0.0-alpha</Version>", "1.1.0-alpha"))
 
 
+class LatestTag(unittest.TestCase):
+    def test_the_stable_version_ranks_above_its_pre_releases(self):
+        self.assertEqual("v1.0.0", r.latest_tag(["v1.0.0-alpha", "v1.0.0"]))
+        self.assertEqual("v1.0.0", r.latest_tag(["v1.0.0", "v1.0.0-alpha"]))
+
+    def test_a_higher_pre_release_ranks_above_a_lower_stable_version(self):
+        self.assertEqual("v1.1.0-alpha", r.latest_tag(["v1.0.0", "v1.1.0-alpha", "v1.0.0-alpha"]))
+
+    def test_numbers_are_compared_as_numbers(self):
+        self.assertEqual("v1.10.0", r.latest_tag(["v1.9.0", "v1.10.0", "v1.2.0"]))
+
+    def test_later_pre_releases_rank_above_earlier_ones(self):
+        self.assertEqual("v1.0.0-beta", r.latest_tag(["v1.0.0-alpha", "v1.0.0-beta"]))
+
+    def test_no_tags_and_tags_that_are_not_versions(self):
+        self.assertIsNone(r.latest_tag([]))
+        self.assertEqual("v1.0.0", r.latest_tag(["vNext", "v1.0.0"]))
+
+
 class Cutoff(unittest.TestCase):
     def test_squash_merge_after_the_tag_commit_moves_the_cutoff_to_the_merge(self):
         with tempfile.TemporaryDirectory() as d:
