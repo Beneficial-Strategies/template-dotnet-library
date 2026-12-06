@@ -234,9 +234,25 @@ def run(*args):
     return subprocess.run(args, check=True, capture_output=True, text=True).stdout.strip()
 
 
+def latest_tag(tags):
+    """The highest version among `tags`; a stable version ranks above its own pre-releases (v1.0.0 above v1.0.0-alpha).
+    git's own version sort puts v1.0.0-alpha above v1.0.0, so the notes of a release repeated those of the stable one."""
+    def rank(tag):
+        design, breaking, compatible, suffix = parse_version(tag[1:])
+        return design, breaking, compatible, suffix == "", suffix
+
+    versions = []
+    for tag in tags:
+        try:
+            rank(tag)
+        except ValueError:
+            continue
+        versions.append(tag)
+    return max(versions, key=rank) if versions else None
+
+
 def last_tag():
-    tags = run("git", "tag", "--list", "v*", "--sort=-v:refname").split()
-    return tags[0] if tags else None
+    return latest_tag(run("git", "tag", "--list", "v*").split())
 
 
 def release_cutoff(tag):
